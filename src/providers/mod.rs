@@ -1,4 +1,5 @@
 pub mod anthropic;
+pub mod antigravity;
 pub mod codex;
 pub mod cursor;
 pub mod deepseek;

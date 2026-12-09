@@ -76,6 +76,11 @@ enum Commands {
         #[command(subcommand)]
         command: ProviderGroup,
     },
+    /// Check the Antigravity CLI (agy) sign-in
+    Antigravity {
+        #[command(subcommand)]
+        command: ProviderGroup,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -196,6 +201,7 @@ fn main() -> Result<()> {
         Commands::Cursor { command } => run_provider_cli("cursor", command),
         Commands::Grok { command } => run_provider_cli("grok", command),
         Commands::Deepseek { command } => run_provider_cli("deepseek", command),
+        Commands::Antigravity { command } => run_provider_cli("antigravity", command),
     }
 }
 
@@ -342,6 +348,7 @@ fn print_models(registry: &Registry, full: bool) {
         "grok",
         "opencode",
         "cursor",
+        "antigravity",
     ] {
         let Some(models) = grouped.get(provider) else {
             continue;
