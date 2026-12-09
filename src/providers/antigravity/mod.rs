@@ -109,7 +109,9 @@ impl Provider for AntigravityProvider {
             return json_error(
                 StatusCode::BAD_REQUEST,
                 "invalid_request_error",
-                format!("Model \"{raw_model}\" is not an Antigravity model; use agy/<model>"),
+                format!(
+                    "Model \"{raw_model}\" is not an Antigravity model; use gemini-<model> or agy/<model>"
+                ),
             );
         };
         let fingerprint = prompt::fingerprint(&spec.model, spec.effort.as_deref(), &body);

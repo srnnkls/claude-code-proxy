@@ -108,7 +108,7 @@ for subscription authentication and thinking compatibility.
 | Grok         | grok.com                       | Registered Grok models                          |
 | OpenCode Go  | OpenCode Go subscription       | Non-conflicting IDs and `opencode-go/<model-id>` |
 | Cursor Agent | Cursor account                 | Cursor aliases and `cursor:<model-id>` prefixes |
-| Antigravity  | Google account in `agy`        | `agy/<model-id>`, optional `-<effort>` suffix   |
+| Antigravity  | Google account in `agy`        | `gemini-*` or `agy/<model-id>`, optional `-<effort>` |
 
 Run `claude-code-proxy models` for the current catalog or
 `claude-code-proxy models --full` for every dynamic Cursor alias.

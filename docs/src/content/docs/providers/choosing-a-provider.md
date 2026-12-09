@@ -13,7 +13,7 @@ One `serve` process supports every provider. Choose based on the account you hav
 | [Kimi](/providers/kimi/) | kimi.com with Kimi Code access | OpenAI-style chat completions | `kimi-for-coding` and aliases | Function tools, reasoning, image and video input |
 | [Grok](/providers/grok/) | grok.com | Responses API | `grok-composer-2.5-fast`, `grok-4.5`, `grok-4.6` | Function tools, reasoning, web search, X search, citations |
 | [OpenCode Go](/providers/opencode-go/) | OpenCode Go subscription | OpenAI-compatible Chat Completions, OpenAI Responses, or Anthropic-compatible Messages | Non-conflicting bare IDs and `opencode-go/<model-id>` forms | Curated models tested and benchmarked for coding-agent use |
-| [Antigravity](/providers/antigravity/) | Google account signed in to the Antigravity CLI (`agy`) | ACP over stdio, Claude Code tools through a loopback MCP bridge | `agy/<model-id>`, optional `-<effort>` suffix | Gemini and Claude models from the Antigravity catalog, live session continuation |
+| [Antigravity](/providers/antigravity/) | Google account signed in to the Antigravity CLI (`agy`) | ACP over stdio, Claude Code tools through a loopback MCP bridge | `gemini-*` or `agy/<model-id>`, optional `-<effort>` suffix | Gemini and Claude models from the Antigravity catalog, live session continuation |
 | [Cursor Agent](/providers/cursor-agent/) | Cursor account | HTTP/2 Connect stream | Cursor modes and `cursor:<model-id>` prefixes | Dynamic model catalog, effort variants, images, plan and ask modes, session continuation |
 
 ## Practical guidance

@@ -17,16 +17,16 @@ The status lists the `agy` binary, its ACP server version, whether it is signed 
 
 ## Models
 
-Use `agy/<model-id>`, where `<model-id>` is a model from `auth status`:
+Use `gemini-<model>` directly, or `agy/<model-id>` for any model from `auth status` (including Claude models):
 
 ```sh
-claude --model agy/gemini-4-neon
+claude --model gemini-4-neon
 claude --model agy/claude-opus-5-5-high
 ```
 
 A trailing `-low`, `-medium`, `-high` or `-xhigh` selects that effort and wins over the effort Claude Code requests. Without one, Claude Code's `output_config.effort` applies; an effort the model does not offer falls back to the nearest lower level it does. A model or effort the account does not offer fails the request with HTTP 400 instead of being substituted.
 
-`claude-code-proxy models` advertises `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `claude-opus-5-5` and `claude-sonnet-5-5`. Any other `agy/` ID is passed to `agy`, which decides.
+`claude-code-proxy models` advertises `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `agy/claude-opus-5-5` and `agy/claude-sonnet-5-5`. Any other `gemini-*` or `agy/` ID is passed to `agy`, which decides.
 
 ## How a conversation runs
 
