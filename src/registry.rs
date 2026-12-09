@@ -71,6 +71,10 @@ impl Registry {
         );
         models.insert("cursor".into(), build_cursor_models());
         models.insert(
+            "antigravity".into(),
+            crate::providers::antigravity::model::advertised_models(),
+        );
+        models.insert(
             "deepseek".into(),
             crate::providers::deepseek::model::advertised_models(),
         );
@@ -91,6 +95,9 @@ impl Registry {
         for (name, entries) in &models {
             let handler: Arc<dyn Provider> = match name.as_str() {
                 "anthropic" => Arc::new(crate::providers::anthropic::AnthropicProvider::new()),
+                "antigravity" => {
+                    Arc::new(crate::providers::antigravity::AntigravityProvider::new())
+                }
                 "codex" => Arc::new(crate::providers::codex::CodexProvider::new()),
                 "kimi" => Arc::new(crate::providers::kimi::KimiProvider::new()),
                 "cursor" => Arc::new(crate::providers::cursor::CursorProvider::new()),
@@ -196,6 +203,9 @@ impl Registry {
         }
         if is_cursor_model(&normalized) {
             return self.handlers.get("cursor").cloned();
+        }
+        if crate::providers::antigravity::model::is_antigravity_model(&normalized) {
+            return self.handlers.get("antigravity").cloned();
         }
 
         for (name, models) in &self.models {

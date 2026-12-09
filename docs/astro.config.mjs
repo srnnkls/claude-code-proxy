@@ -51,6 +51,7 @@ export default defineConfig({
             { label: 'Grok', slug: 'providers/grok' },
             { label: 'OpenCode Go', slug: 'providers/opencode-go' },
             { label: 'Cursor Agent', slug: 'providers/cursor-agent' },
+            { label: 'Antigravity', slug: 'providers/antigravity' },
           ],
         },
         {

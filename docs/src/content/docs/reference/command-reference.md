@@ -70,6 +70,7 @@ claude-code-proxy <provider> auth <action>
 | `kimi` | Device code | Unsupported | User, expiry, scope, storage | Delete proxy credential |
 | `grok` | Browser PKCE | Device code | Expiry and storage | Delete proxy credential |
 | `deepseek` | Unsupported | Unsupported | Key source and base URL | Unsupported |
+| `antigravity` | Points to `agy` sign-in | Unsupported | agy version, sign-in, model catalog | Points to `agy` |
 | `cursor` | Browser polling flow | Unsupported | Source, claims, expiry | Delete proxy credential |
 
 Examples:
@@ -79,6 +80,7 @@ claude-code-proxy codex auth login
 claude-code-proxy grok auth device
 claude-code-proxy kimi auth status
 claude-code-proxy deepseek auth status
+claude-code-proxy antigravity auth status
 claude-code-proxy cursor auth logout
 ```
 

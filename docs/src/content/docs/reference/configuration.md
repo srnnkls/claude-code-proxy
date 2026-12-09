@@ -168,6 +168,14 @@ Proxy URLs may use `http`, `https`, `socks4`, `socks4a`, `socks5`, or `socks5h`.
 | none | `deepseek.models` | `deepseek-flash`, `deepseek-v4-pro` | Replaces the upstream IDs advertised under the `deepseek/` prefix. |
 | none | `deepseek.aliases` | empty | Maps local model IDs to entries in `deepseek.models`. |
 
+## Antigravity
+
+| Environment | Config key | Default | Purpose |
+| --- | --- | --- | --- |
+| `CCP_AGY_BIN` | none | `agy` on `PATH`, then `~/.local/bin/agy` | Antigravity CLI binary the proxy starts. |
+| `CCP_AGY_HOME` | none | `<config dir>/antigravity` | Proxy-owned Antigravity profile and empty working directory. |
+| `CCP_AGY_KEEP_TRANSCRIPTS` | none | unset | Keeps agy's own conversation copies instead of deleting them when a session closes. |
+
 ## OpenCode Go
 
 | Environment | Config key | Default | Purpose |
