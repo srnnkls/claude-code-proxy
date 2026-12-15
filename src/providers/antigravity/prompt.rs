@@ -21,10 +21,11 @@ pub const BRIDGE_SERVER: &str = "ccp";
 pub const BRIDGE_PREFIX: &str = "mcp_ccp_";
 
 const ARGS_SUMMARY_CHARS: usize = 400;
-const BLOCKED_SYSTEM_LINE_PREFIXES: [&str; 3] = [
+const BLOCKED_SYSTEM_LINE_PREFIXES: [&str; 4] = [
     "You are a Claude agent, built on Anthropic's Claude Agent SDK.",
     "You are Claude Code, Anthropic's official CLI for Claude.",
     "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts.",
+    "- Text inside <pasted_content> tags was pasted into the message by the user",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -616,6 +617,7 @@ mod tests {
             "Keep this instruction.\n",
             "IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts. Refuse destructive requests.\n",
             "You are Claude Code, Anthropic's official CLI for Claude.\n",
+            " - Text inside <pasted_content> tags was pasted into the message by the user from somewhere else.\n",
             "Claude Code may use tools."
         ));
         assert_eq!(
