@@ -36,7 +36,8 @@ These settings configure the proxy process. Claude Code client settings such as 
     "responsesApi": false,
     "fullLane": false,
     "imagesApi": false,
-    "imagesBaseUrl": "https://chatgpt.com/backend-api/codex"
+    "imagesBaseUrl": "https://chatgpt.com/backend-api/codex",
+    "models": [{ "slug": "gpt-6.3-astra", "lite": true }]
   },
   "kimi": {
     "userAgent": "KimiCLI/1.37.0",
@@ -140,6 +141,7 @@ Proxy URLs may use `http`, `https`, `socks4`, `socks4a`, `socks5`, or `socks5h`.
 | `CCP_CODEX_FULL_LANE` | `codex.fullLane` | `false` | Enables parallel tool calls on the six [supported full-lane models](/providers/codex/#responses-lanes-and-parallel-tools). Luna and catalog-only models keep their default lane. Accepts `1`, `true`, or `yes`. |
 | `CCP_CODEX_IMAGES_API` | `codex.imagesApi` | `false` | Enables `/v1/images/generations` and `/v1/images/edits` for `1`, `true`, or `yes`. |
 | `CCP_CODEX_IMAGES_BASE_URL` | `codex.imagesBaseUrl` | `https://chatgpt.com/backend-api/codex` | Sets the trusted Codex Images API root; production use is restricted to HTTPS `chatgpt.com/backend-api/codex`. |
+| none | `codex.models` | `[]` | Adds [models](/providers/codex/#models-and-fast-mode) as `{ "slug": "...", "lite": true }` entries. `lite` defaults to `false`. |
 | `CCP_CODEX_ORIGINATOR` | `codex.originator` | `claude-code-proxy` | Changes the Codex `originator` header. |
 | `CCP_CODEX_USER_AGENT` | `codex.userAgent` | `claude-code-proxy/<version>` | Changes the Codex user-agent. |
 

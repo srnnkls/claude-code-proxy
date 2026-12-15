@@ -6,6 +6,9 @@
 //!
 //! Snapshots are checked at most once per second and parsed only on metadata
 //! changes. Invalid or missing files clear the extension, not the baseline.
+//!
+//! `codex.models` config entries extend the catalog the same way and take
+//! precedence over cache entries with the same slug.
 
 use std::{
     collections::HashSet,
@@ -50,6 +53,36 @@ enum Visibility {
     List,
     Hide,
     None,
+}
+
+#[derive(Deserialize)]
+struct ConfigModel {
+    slug: String,
+    #[serde(default)]
+    lite: bool,
+}
+
+fn parse_config_models(entries: Vec<serde_json::Value>) -> Vec<CatalogModel> {
+    let mut seen = HashSet::new();
+    entries
+        .into_iter()
+        .filter_map(|value| serde_json::from_value::<ConfigModel>(value).ok())
+        .filter(|model| valid_slug(&model.slug) && seen.insert(model.slug.clone()))
+        .map(|model| CatalogModel {
+            slug: model.slug,
+            use_responses_lite: model.lite,
+            supported_in_api: true,
+            listed: true,
+        })
+        .collect()
+}
+
+fn merge_models(configured: Vec<CatalogModel>, cached: Vec<CatalogModel>) -> Vec<CatalogModel> {
+    let slugs: HashSet<String> = configured.iter().map(|m| m.slug.clone()).collect();
+    configured
+        .into_iter()
+        .chain(cached.into_iter().filter(|m| !slugs.contains(&m.slug)))
+        .collect()
 }
 
 #[derive(Default)]
@@ -153,11 +186,12 @@ impl CacheState {
 }
 
 pub fn catalog_models() -> Vec<CatalogModel> {
-    CACHE
+    let cached = CACHE
         .get_or_init(|| Mutex::new(CacheState::default()))
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .load(catalog_path().as_deref(), Instant::now())
+        .load(catalog_path().as_deref(), Instant::now());
+    merge_models(parse_config_models(crate::config::codex_models()), cached)
 }
 
 pub fn catalog_model(slug: &str) -> Option<CatalogModel> {
@@ -196,6 +230,43 @@ mod tests {
         assert!(!models[1].listed);
         assert!(!models[1].use_responses_lite);
         assert!(!models[2].supported_in_api);
+    }
+
+    #[test]
+    fn config_models_skip_invalid_entries_and_shadow_cache() {
+        let configured = parse_config_models(vec![
+            json!({"slug":"gpt-next","lite":true}),
+            json!({"slug":"gpt-plain"}),
+            json!({"slug":"opus"}),
+            json!({"slug":"gpt-next-fast"}),
+            json!({"lite":true}),
+            json!("gpt-bare"),
+            json!({"slug":"gpt-next"}),
+        ]);
+        assert_eq!(
+            configured
+                .iter()
+                .map(|m| m.slug.as_str())
+                .collect::<Vec<_>>(),
+            ["gpt-next", "gpt-plain"]
+        );
+        assert!(configured[0].use_responses_lite);
+        assert!(!configured[1].use_responses_lite);
+        assert!(configured.iter().all(|m| m.listed && m.supported_in_api));
+
+        let cached = parse_catalog(
+            br#"{"models":[
+            {"slug":"gpt-next","supported_in_api":false,"visibility":"hide"},
+            {"slug":"gpt-cached","supported_in_api":true,"visibility":"list"}
+        ]}"#,
+        )
+        .unwrap();
+        let merged = merge_models(configured, cached);
+        assert_eq!(
+            merged.iter().map(|m| m.slug.as_str()).collect::<Vec<_>>(),
+            ["gpt-next", "gpt-plain", "gpt-cached"]
+        );
+        assert!(merged[0].supported_in_api);
     }
 
     #[test]

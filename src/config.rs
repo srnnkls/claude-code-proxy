@@ -89,6 +89,7 @@ struct CodexConfig {
     pub transport: Option<String>,
     #[serde(rename = "headerTimeoutMs")]
     pub header_timeout_ms: Option<u64>,
+    pub models: Option<Vec<serde_json::Value>>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -869,6 +870,14 @@ pub fn codex_user_agent(default: &str) -> String {
         return ua;
     }
     default.to_string()
+}
+
+/// Raw `codex.models` entries; the model catalog validates each one.
+pub fn codex_models() -> Vec<serde_json::Value> {
+    read_file_config(&paths::config_dir())
+        .and_then(|file| file.codex)
+        .and_then(|codex| codex.models)
+        .unwrap_or_default()
 }
 
 pub fn codex_previous_response_id() -> bool {

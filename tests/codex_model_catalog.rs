@@ -54,6 +54,21 @@ fn write_catalog(dir: &TempDir, extra: &str) {
     .unwrap();
 }
 
+#[test]
+fn config_models_extend_discovery_without_a_codex_cache() {
+    let dir = TempDir::new().unwrap();
+    std::fs::write(
+        dir.path().join("config.json"),
+        r#"{"codex":{"models":[{"slug":"gpt-test-configured","lite":true},{"slug":7}]}}"#,
+    )
+    .unwrap();
+    let output = command(&dir).args(["models", "--full"]).output().unwrap();
+    assert!(output.status.success());
+    let listing = String::from_utf8(output.stdout).unwrap();
+    assert!(listing.contains("gpt-test-configured-fast"));
+    assert!(!listing.contains("gpt-test-configured-ultrafast"));
+}
+
 #[tokio::test]
 async fn catalog_drives_discovery_routing_tiers_and_lanes_in_actual_process() {
     let dir = TempDir::new().unwrap();
