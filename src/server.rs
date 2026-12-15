@@ -1735,6 +1735,9 @@ async fn dispatch_request(
         }
     };
 
+    if crate::config::drops_system_prompt(provider.name()) {
+        body.extra.remove("system");
+    }
     body.bypass_provider_model_override = auto_review_route.is_some() && provider.name() == "codex";
     apply_auto_review_effort(&mut body, count_tokens, crate::config::auto_review_effort);
 

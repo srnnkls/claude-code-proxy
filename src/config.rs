@@ -1059,6 +1059,29 @@ pub fn codex_model() -> Option<String> {
     None
 }
 
+const DEFAULT_SYSTEM_PROMPT_DROPS: &[&str] = &["antigravity"];
+
+/// Whether requests routed to `provider` lose Claude Code's system prompt.
+/// `"<provider>": {"dropSystemPrompt": bool}` wins over the top-level
+/// `dropSystemPrompt` provider list, which defaults to `["antigravity"]`.
+pub fn drops_system_prompt(provider: &str) -> bool {
+    let config = fs::read_to_string(config_path())
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or(serde_json::Value::Null);
+    drops_system_prompt_in(&config, provider)
+}
+
+fn drops_system_prompt_in(config: &serde_json::Value, provider: &str) -> bool {
+    if let Some(drop) = config[provider]["dropSystemPrompt"].as_bool() {
+        return drop;
+    }
+    match config["dropSystemPrompt"].as_array() {
+        Some(providers) => providers.iter().any(|p| p.as_str() == Some(provider)),
+        None => DEFAULT_SYSTEM_PROMPT_DROPS.contains(&provider),
+    }
+}
+
 pub fn auto_review_model() -> Option<String> {
     let env: HashMap<_, _> = std::env::vars().collect();
     if let Some(raw) = env
@@ -1262,6 +1285,31 @@ mod tests {
     use std::sync::Mutex;
 
     static ENV_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
+
+    #[test]
+    fn system_prompt_drop_defaults_to_antigravity() {
+        let config = serde_json::json!({});
+        assert!(drops_system_prompt_in(&config, "antigravity"));
+        assert!(!drops_system_prompt_in(&config, "codex"));
+    }
+
+    #[test]
+    fn system_prompt_drop_list_replaces_the_default() {
+        let config = serde_json::json!({"dropSystemPrompt": ["deepseek"]});
+        assert!(drops_system_prompt_in(&config, "deepseek"));
+        assert!(!drops_system_prompt_in(&config, "antigravity"));
+    }
+
+    #[test]
+    fn provider_setting_overrides_the_system_prompt_drop_list() {
+        let config = serde_json::json!({
+            "dropSystemPrompt": ["deepseek"],
+            "deepseek": {"dropSystemPrompt": false},
+            "codex": {"dropSystemPrompt": true},
+        });
+        assert!(!drops_system_prompt_in(&config, "deepseek"));
+        assert!(drops_system_prompt_in(&config, "codex"));
+    }
 
     /// Clears the environment knobs the config accessors read and points the
     /// config dir at `config`, so neither the developer's shell nor their real

@@ -3,7 +3,7 @@ title: Antigravity
 description: Run Claude Code on Antigravity models through Google's official agy CLI, with Claude Code's tools bridged over MCP.
 ---
 
-The Antigravity provider drives Google's official Antigravity CLI over the Agent Client Protocol (`agy acp`). Claude Code keeps its system prompt, tools, permissions and transcript; `agy` serves the model. Claude Code's tools reach the model through a loopback MCP server that the proxy runs for each session.
+The Antigravity provider drives Google's official Antigravity CLI over the Agent Client Protocol (`agy acp`). Claude Code keeps its tools, permissions and transcript; `agy` serves the model. Claude Code's tools reach the model through a loopback MCP server that the proxy runs for each session.
 
 ## Setup
 
@@ -50,14 +50,15 @@ Each Claude Code conversation gets its own `agy` process and session, started in
 | The model calls a tool outside the bridge, or `agy` runs its default agent | The turn fails and the session is closed |
 | `agy` exits or stalls for 10 minutes | HTTP 502, or an `error` event after streaming began |
 
-## System prompt filtering
+## System prompt
 
-With `agy` 1.5.27 (checked 2026-12-09), Antigravity answers `RESOURCE_EXHAUSTED (code 429)` on the first attempt, regardless of remaining quota, when Claude Code's system prompt contains either of these lines:
+By default the proxy does not forward Claude Code's system prompt to Antigravity: `agy` keeps its own, followed by short notes on the tool bridge. Claude Code's environment, `CLAUDE.md`, skills and output style arrive inside its messages and still reach the model. `"antigravity": {"dropSystemPrompt": false}` in `config.json` forwards it again; see [Configuration](/reference/configuration/).
 
-- the identity line, such as `You are a Claude agent, built on Anthropic's Claude Agent SDK.` or `You are Claude Code, Anthropic's official CLI for Claude.`;
-- the paragraph starting `IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts.`
+Antigravity answers `RESOURCE_EXHAUSTED (code 429)` regardless of remaining quota when the system prompt contains certain Claude Code lines, and `agy` 1.5.30 retries that answer silently for about 2.5 minutes before reporting it. A forwarded system prompt loses these lines:
 
-The proxy removes those lines before starting the `agy` session. All other system instructions are forwarded.
+- the identity line, such as `You are a Claude agent, built on Anthropic's Claude Agent SDK.` or `You are Claude Code, Anthropic's official CLI for Claude.` (`agy` 1.5.27, 2026-12-09);
+- the paragraph starting `IMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts.` (`agy` 1.5.27, 2026-12-09);
+- the Harness line starting `- Text inside <pasted_content> tags was pasted into the message by the user` (`agy` 1.5.30, Claude Code 2.1.346, 2026-12-15).
 
 ## Configuration
 

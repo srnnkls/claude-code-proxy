@@ -17,6 +17,10 @@ These settings configure the proxy process. Claude Code client settings such as 
   "autoReviewModel": "gpt-5.6-terra",
   "autoReviewEffort": "medium",
   "foreignThinking": "carry",
+  "dropSystemPrompt": ["antigravity"],
+  "antigravity": {
+    "dropSystemPrompt": true
+  },
   "codex": {
     "originator": "claude-code-proxy",
     "userAgent": "claude-code-proxy/0.1.24",
@@ -83,6 +87,7 @@ All keys are optional. An unreadable file, malformed JSON, or incompatible field
 | `CCP_AUTO_REVIEW_MODEL` | `autoReviewModel` | `gpt-6-luna` for Codex | Routes Claude Code's non-streaming, tool-free Bash security-review classifier through a registered model. |
 | `CCP_AUTO_REVIEW_EFFORT` | `autoReviewEffort` | — | Sets the Auto Mode classifier's reasoning effort to `low`, `medium`, `high`, `xhigh`, or `max`. |
 | `CCP_FOREIGN_THINKING` | `foreignThinking` | `carry` | `carry` replays another provider's reasoning summary as `<previous_reasoning>` text after a model switch; `drop` omits it. Reasoning a provider can replay natively is unaffected. |
+| none | `dropSystemPrompt` | `["antigravity"]` | Providers whose requests reach them without Claude Code's system prompt. `<provider>.dropSystemPrompt` (`true` or `false`) overrides the list for one provider. Claude Code's environment, `CLAUDE.md`, skills and output style arrive in the messages and are kept. |
 | `CCP_LOG_STDERR` | `log.stderr` | `false` | Mirrors logs to stderr when present in the environment, regardless of its value. |
 | `CCP_LOG_VERBOSE` | `log.verbose` | `false` | Preserves full string fields in structured logs when present, regardless of its value. |
 | `CCP_TRAFFIC_LOG` | none | `false` | Enables full request captures for `1`, `true`, or `yes`. |
