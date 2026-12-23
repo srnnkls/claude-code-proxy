@@ -26,6 +26,75 @@ pub(crate) fn prepare_body_preserving_unsigned_thinking(
     prepare_body_with_unsigned_policy(raw, model, false)
 }
 
+/// Moves unsigned thinking, the target model's own, into the user message that
+/// follows. Models copy the tag into their replies when it stays in their turn.
+pub(crate) fn prepare_body_moving_unsigned_thinking_to_user_text(
+    raw: Bytes,
+    model: &str,
+) -> Result<Bytes, serde_json::Error> {
+    let mut document: Value = serde_json::from_slice(&raw)?;
+    if let Some(messages) = document.get_mut("messages").and_then(Value::as_array_mut) {
+        for index in 1..messages.len() {
+            let (earlier, later) = messages.split_at_mut(index);
+            move_unsigned_thinking(&mut earlier[index - 1], &mut later[0]);
+        }
+    }
+    prepare_body_preserving_unsigned_thinking(serde_json::to_vec(&document)?.into(), model)
+}
+
+fn move_unsigned_thinking(turn: &mut Value, reply: &mut Value) {
+    let role = |message: &Value, role| message.get("role").and_then(Value::as_str) == Some(role);
+    if !role(turn, "assistant") || !role(reply, "user") {
+        return;
+    }
+    let (Some(blocks), Some(content)) = (
+        turn.get_mut("content").and_then(Value::as_array_mut),
+        reply.get_mut("content"),
+    ) else {
+        return;
+    };
+    let reasoning: Vec<Value> = blocks
+        .iter()
+        .filter_map(unsigned_thinking)
+        .map(|thinking| text_block(&previous_reasoning_text(thinking)))
+        .collect();
+    if reasoning.is_empty() {
+        return;
+    }
+    if let Some(text) = content.as_str() {
+        *content = Value::Array(vec![text_block(text)]);
+    }
+    let Some(reply_blocks) = content.as_array_mut() else {
+        return;
+    };
+    let after_tool_results = reply_blocks
+        .iter()
+        .rposition(|block| block.get("type").and_then(Value::as_str) == Some("tool_result"))
+        .map_or(0, |last| last + 1);
+    let leaves_other_blocks = reasoning.len() < blocks.len();
+    reply_blocks.splice(after_tool_results..after_tool_results, reasoning);
+    if leaves_other_blocks {
+        blocks.retain(|block| unsigned_thinking(block).is_none());
+    }
+}
+
+fn text_block(text: &str) -> Value {
+    serde_json::json!({"type": "text", "text": text})
+}
+
+fn unsigned_thinking(block: &Value) -> Option<&str> {
+    let signature = block.get("signature").and_then(Value::as_str);
+    if block.get("type").and_then(Value::as_str) != Some("thinking")
+        || signature.is_some_and(|signature| !signature.is_empty())
+    {
+        return None;
+    }
+    block
+        .get("thinking")
+        .and_then(Value::as_str)
+        .filter(|thinking| !thinking.trim().is_empty())
+}
+
 fn prepare_body_with_unsigned_policy(
     raw: Bytes,
     model: &str,
@@ -161,6 +230,90 @@ mod tests {
         assert_eq!(
             document["messages"][0]["content"][1],
             json!({"type":"text","text":previous_reasoning_text("foreign")})
+        );
+    }
+
+    fn moved_to_user_text(messages: Value) -> Value {
+        let raw = Bytes::from(json!({"model": "deepseek-flash", "messages": messages}).to_string());
+        let prepared =
+            prepare_body_moving_unsigned_thinking_to_user_text(raw, "deepseek-flash").unwrap();
+        let mut document: Value = serde_json::from_slice(&prepared).unwrap();
+        document["messages"].take()
+    }
+
+    #[test]
+    fn unsigned_thinking_moves_behind_the_tool_results_that_follow() {
+        let tool_use = json!({"type": "tool_use", "id": "toolu_1", "name": "Read", "input": {}});
+        let tool_result = json!({"type": "tool_result", "tool_use_id": "toolu_1", "content": "ok"});
+        let reminder = json!({"type": "text", "text": "reminder"});
+        assert_eq!(
+            moved_to_user_text(json!([
+                {"role": "assistant", "content": [
+                    {"type": "thinking", "thinking": "empty signature", "signature": ""},
+                    {"type": "thinking", "thinking": "null signature", "signature": null},
+                    {"type": "thinking", "thinking": "no signature"},
+                    {"type": "thinking", "thinking": "", "signature": ""},
+                    {"type": "thinking", "thinking": "signed", "signature": "opaque"},
+                    tool_use
+                ]},
+                {"role": "user", "content": [tool_result, reminder]}
+            ])),
+            json!([
+                {"role": "assistant", "content": [
+                    {"type": "thinking", "thinking": "", "signature": ""},
+                    {"type": "thinking", "thinking": "signed", "signature": "opaque"},
+                    tool_use
+                ]},
+                {"role": "user", "content": [
+                    tool_result,
+                    {"type": "text", "text": previous_reasoning_text("empty signature")},
+                    {"type": "text", "text": previous_reasoning_text("null signature")},
+                    {"type": "text", "text": previous_reasoning_text("no signature")},
+                    reminder
+                ]}
+            ])
+        );
+    }
+
+    #[test]
+    fn unsigned_thinking_moves_before_a_plain_user_message() {
+        assert_eq!(
+            moved_to_user_text(json!([
+                {"role": "assistant", "content": [
+                    {"type": "thinking", "thinking": "own", "signature": ""},
+                    {"type": "text", "text": "answer"}
+                ]},
+                {"role": "user", "content": "next question"}
+            ])),
+            json!([
+                {"role": "assistant", "content": [{"type": "text", "text": "answer"}]},
+                {"role": "user", "content": [
+                    {"type": "text", "text": previous_reasoning_text("own")},
+                    {"type": "text", "text": "next question"}
+                ]}
+            ])
+        );
+    }
+
+    #[test]
+    fn moving_unsigned_thinking_never_empties_an_assistant_turn() {
+        let thinking_only = json!({"role": "assistant", "content": [
+            {"type": "thinking", "thinking": "own", "signature": ""}
+        ]});
+        assert_eq!(
+            moved_to_user_text(json!([
+                thinking_only,
+                {"role": "user", "content": "continue"},
+                thinking_only
+            ])),
+            json!([
+                thinking_only,
+                {"role": "user", "content": [
+                    {"type": "text", "text": previous_reasoning_text("own")},
+                    {"type": "text", "text": "continue"}
+                ]},
+                thinking_only
+            ])
         );
     }
 

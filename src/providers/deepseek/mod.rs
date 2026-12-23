@@ -15,9 +15,13 @@ use crate::{
         json_error,
         schema::{CountTokensResponse, MessagesRequest},
     },
+    config::ThinkingReplay,
     provider::{CliHandlers, Provider, ProviderRequest, RequestContext, RequestEndpoint},
     providers::{
-        anthropic::{forwarded_headers, prepare_body_preserving_unsigned_thinking, relay_response},
+        anthropic::{
+            forwarded_headers, prepare_body_moving_unsigned_thinking_to_user_text,
+            prepare_body_preserving_unsigned_thinking, relay_response,
+        },
         kimi::count_tokens,
     },
 };
@@ -33,6 +37,7 @@ pub struct DeepSeekProvider {
     api_key: Option<String>,
     models: Vec<String>,
     aliases: BTreeMap<String, String>,
+    thinking_replay: ThinkingReplay,
 }
 
 impl DeepSeekProvider {
@@ -53,6 +58,7 @@ impl DeepSeekProvider {
             api_key: crate::config::deepseek_api_key(),
             models: crate::config::deepseek_models(),
             aliases: crate::config::deepseek_aliases(),
+            thinking_replay: crate::config::deepseek_thinking_replay(),
         }
     }
 
@@ -64,6 +70,7 @@ impl DeepSeekProvider {
             api_key,
             models: vec!["deepseek-flash".to_string(), "deepseek-v4-pro".to_string()],
             aliases: BTreeMap::new(),
+            thinking_replay: ThinkingReplay::Native,
         }
     }
 
@@ -111,7 +118,11 @@ impl DeepSeekProvider {
         };
 
         let (parts, raw) = request.original.into_parts();
-        let body = match prepare_body_preserving_unsigned_thinking(raw, model) {
+        let prepared = match self.thinking_replay {
+            ThinkingReplay::Native => prepare_body_preserving_unsigned_thinking(raw, model),
+            ThinkingReplay::Text => prepare_body_moving_unsigned_thinking_to_user_text(raw, model),
+        };
+        let body = match prepared {
             Ok(body) => body,
             Err(error) => {
                 return json_error(
@@ -424,6 +435,41 @@ mod tests {
                 .as_str()
                 .unwrap()
                 .contains("foreign reasoning")
+        );
+    }
+
+    #[tokio::test]
+    async fn text_replay_sends_own_thinking_as_user_text() {
+        let (mut provider, seen, server) = mock_provider().await;
+        provider.thinking_replay = ThinkingReplay::Text;
+        let body = json!({
+            "model": "deepseek/deepseek-flash",
+            "max_tokens": 64,
+            "messages": [
+                {"role": "assistant", "content": [
+                    {"type": "thinking", "thinking": "native reasoning", "signature": ""}
+                ]},
+                {"role": "user", "content": "hello"}
+            ]
+        });
+        let response = provider
+            .handle_request(
+                provider_request(body, RequestEndpoint::Messages(None)),
+                context(),
+            )
+            .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        server.abort();
+
+        assert_eq!(
+            seen.lock().unwrap()[0].body["messages"][1]["content"],
+            json!([
+                {
+                    "type": "text",
+                    "text": "<previous_reasoning>\nnative reasoning\n</previous_reasoning>"
+                },
+                {"type": "text", "text": "hello"}
+            ])
         );
     }
 

@@ -136,6 +136,8 @@ struct DeepSeekConfig {
     pub base_url: Option<String>,
     pub models: Option<Vec<String>>,
     pub aliases: Option<BTreeMap<String, String>>,
+    #[serde(rename = "thinkingReplay")]
+    pub thinking_replay: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -427,6 +429,9 @@ pub fn config_override_summary_lines(cfg: &LoadedConfig) -> Vec<String> {
             if deepseek.aliases.is_some_and(|aliases| !aliases.is_empty()) {
                 out.push("deepseek.aliases (config)".to_string());
             }
+            if let Some(replay) = deepseek.thinking_replay.filter(|raw| !raw.is_empty()) {
+                out.push(format!("deepseek.thinkingReplay: {replay}"));
+            }
         }
         if let Some(codex) = file_cfg.codex {
             if codex
@@ -665,12 +670,28 @@ pub fn opencode_base_url() -> String {
 
 const DEFAULT_DEEPSEEK_MODELS: &[&str] = &["deepseek-flash", "deepseek-v4-pro"];
 
+/// How a conversation's own earlier thinking is sent back to the DeepSeek host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThinkingReplay {
+    Native,
+    /// For hosts that discard thinking blocks in the request.
+    Text,
+}
+
+fn parse_thinking_replay(raw: Option<&str>) -> ThinkingReplay {
+    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+        Some("text") => ThinkingReplay::Text,
+        _ => ThinkingReplay::Native,
+    }
+}
+
 struct ResolvedDeepSeekConfig {
     api_key: Option<String>,
     api_key_source: Option<&'static str>,
     base_url: String,
     models: Vec<String>,
     aliases: BTreeMap<String, String>,
+    thinking_replay: ThinkingReplay,
 }
 
 fn resolve_deepseek_config(
@@ -730,6 +751,10 @@ fn resolve_deepseek_config(
         .into_iter()
         .filter(|(alias, target)| !alias.is_empty() && !target.is_empty())
         .collect();
+    let thinking_replay = parse_thinking_replay(
+        file.as_ref()
+            .and_then(|config| config.thinking_replay.as_deref()),
+    );
 
     ResolvedDeepSeekConfig {
         api_key,
@@ -737,6 +762,7 @@ fn resolve_deepseek_config(
         base_url,
         models,
         aliases,
+        thinking_replay,
     }
 }
 
@@ -763,6 +789,11 @@ pub fn deepseek_models() -> Vec<String> {
 pub fn deepseek_aliases() -> BTreeMap<String, String> {
     let env: HashMap<_, _> = std::env::vars().collect();
     resolve_deepseek_config(&env, &paths::config_dir()).aliases
+}
+
+pub fn deepseek_thinking_replay() -> ThinkingReplay {
+    let env: HashMap<_, _> = std::env::vars().collect();
+    resolve_deepseek_config(&env, &paths::config_dir()).thinking_replay
 }
 
 pub fn is_verbose() -> bool {
@@ -1410,11 +1441,12 @@ mod tests {
         let config = tempfile::TempDir::new().unwrap();
         std::fs::write(
             config.path().join("config.json"),
-            r#"{"deepseek":{"apiKey":"file-key","baseUrl":"https://file.example/anthropic","models":["deepseek-custom"],"aliases":{"ds-custom":"deepseek-custom"}}}"#,
+            r#"{"deepseek":{"apiKey":"file-key","baseUrl":"https://file.example/anthropic","models":["deepseek-custom"],"aliases":{"ds-custom":"deepseek-custom"},"thinkingReplay":"text"}}"#,
         )
         .unwrap();
         let mut env = HashMap::new();
         let resolved = resolve_deepseek_config(&env, config.path());
+        assert_eq!(resolved.thinking_replay, ThinkingReplay::Text);
         assert_eq!(resolved.api_key.as_deref(), Some("file-key"));
         assert_eq!(resolved.api_key_source, Some("config.json"));
         assert_eq!(resolved.base_url, "https://file.example/anthropic");
@@ -1447,6 +1479,7 @@ mod tests {
         assert_eq!(resolved.base_url, "https://api.deepseek.com/anthropic");
         assert_eq!(resolved.models, ["deepseek-flash", "deepseek-v4-pro"]);
         assert!(resolved.aliases.is_empty());
+        assert_eq!(resolved.thinking_replay, ThinkingReplay::Native);
     }
 
     #[test]

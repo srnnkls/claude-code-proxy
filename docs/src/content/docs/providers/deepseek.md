@@ -61,6 +61,8 @@ Thinking defaults to high effort. DeepSeek honors `output_config.effort` values 
 
 Text, thinking, tool calls, tool results, images, and streaming use the native Anthropic wire format. The proxy rewrites thinking carrying another proxy provider's signature to visible text before replaying the conversation, while preserving native and unsigned DeepSeek thinking. `/v1/messages/count_tokens` is handled locally.
 
+Some other hosts that `deepseek.baseUrl` can point to accept thinking blocks in the request and discard them, so the model loses its reasoning after every tool call. Set `deepseek.thinkingReplay` to `text` for such a host: the proxy then sends the model's earlier thinking as `<previous_reasoning>` text in the user message that follows it.
+
 ## Compatibility limits
 
 DeepSeek documents these Messages API differences:
@@ -75,3 +77,4 @@ DeepSeek documents these Messages API differences:
 - `CCP_DEEPSEEK_BASE_URL` or `deepseek.baseUrl` changes the API base URL.
 - `deepseek.models` replaces the default advertised model list.
 - `deepseek.aliases` maps local model IDs to configured upstream model IDs.
+- `deepseek.thinkingReplay` sends the model's earlier thinking back as thinking blocks (`native`, the default) or as text (`text`).

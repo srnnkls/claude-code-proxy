@@ -174,6 +174,7 @@ Proxy URLs may use `http`, `https`, `socks4`, `socks4a`, `socks5`, or `socks5h`.
 | `CCP_DEEPSEEK_BASE_URL` | `deepseek.baseUrl` | `https://api.deepseek.com/anthropic` | Changes the DeepSeek Anthropic-compatible API base URL. |
 | none | `deepseek.models` | `deepseek-flash`, `deepseek-v4-pro` | Replaces the upstream IDs advertised under the `deepseek/` prefix. |
 | none | `deepseek.aliases` | empty | Maps local model IDs to entries in `deepseek.models`. |
+| none | `deepseek.thinkingReplay` | `native` | `text` sends the model's earlier thinking as `<previous_reasoning>` text, for [hosts that discard thinking blocks](/providers/deepseek/#thinking-tools-and-streaming). |
 
 ## Antigravity
 

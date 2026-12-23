@@ -3,7 +3,9 @@ mod request;
 mod response;
 
 pub(crate) use headers::forwarded_headers;
-pub(crate) use request::prepare_body_preserving_unsigned_thinking;
+pub(crate) use request::{
+    prepare_body_moving_unsigned_thinking_to_user_text, prepare_body_preserving_unsigned_thinking,
+};
 pub(crate) use response::relay as relay_response;
 
 use std::time::Duration;
